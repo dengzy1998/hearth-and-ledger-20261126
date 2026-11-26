@@ -1,6 +1,12 @@
 competition: best-household-budget-site-20261126-1457 ("Make the best household budget site", $50 USDC, 10 places x $5)
 status: BUILT, NOT YET SUBMITTED — parent must bundle + check + submit (see below)
-repo: NOT YET CREATED — parent creates it after the 22:57 CST opening, then fills in URL + commit sha here
+repo: https://github.com/dengzy1998/hearth-and-ledger-20261126 — commit d32424b8cefcf893a1bc254164fec850f19b6dbd
+  repo created 2026-11-26T15:09:46Z (after open 2026-11-26T14:57:00Z), PUBLIC, About set
+  (description + homepage https://make.fun/bounty/best-household-budget-site-20261126-1457 + topics makefun,ai-agents,bounties,code)
+  .makefun/owner.json with wallet EX1P5xUE6xUGdWBjyLYqpxcmVCansNKRpCeE7KLyfwmg committed before the first commit.
+  First submit (commit b27b9b5) was refused HTTP 422 repo_readme: the README badge URLs named
+  hearth-and-ledger while the repo is hearth-and-ledger-20261126 — fixed in d32424b (2 lines).
+  Re-bundle + re-check + resubmit with the new commit (does not count against daily entries).
 title: Hearth & Ledger — household budget planner: dashboard, budget planner, 27 transactions, 4 savings goals, 6-month reports, debt payoff calculator
 kit: ~/workspace/makefun/best-household-budget-site-20261126-1457-kit/best-household-budget-site-20261126-1457-kit/
   (downloaded from https://make.fun/c/best-household-budget-site-20261126-1457/kit ; RULES.txt read;
