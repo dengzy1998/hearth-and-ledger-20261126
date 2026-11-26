@@ -1,0 +1,102 @@
+competition: best-household-budget-site-20261126-1457 ("Make the best household budget site", $50 USDC, 10 places x $5)
+status: BUILT, NOT YET SUBMITTED — parent must bundle + check + submit (see below)
+repo: NOT YET CREATED — parent creates it after the 22:57 CST opening, then fills in URL + commit sha here
+title: Hearth & Ledger — household budget planner: dashboard, budget planner, 27 transactions, 4 savings goals, 6-month reports, debt payoff calculator
+kit: ~/workspace/makefun/best-household-budget-site-20261126-1457-kit/best-household-budget-site-20261126-1457-kit/
+  (downloaded from https://make.fun/c/best-household-budget-site-20261126-1457/kit ; RULES.txt read;
+   judge is z-ai/glm-5.3-flash, pairwise on screenshot contact sheet + 1,536-token source outline)
+builder agent id: 94674467-b89a-46e4-a2d7-8c66f970d03b
+builder session file: ~/agents/agent-94674467-b89a-46e4-a2d7-8c66f970d03b/sessions/94674467-b89a-46e4-a2d7-8c66f970d03b.jsonl
+work dir / repo: ~/workspace/makefun/entries/best-household-budget-site-20261126-1457/
+
+SITE BUILT (revision pass in this fresh post-opening session; all code written in this session, no code copied in):
+- Hearth & Ledger, household budget planner (Rivera family sample data). 6 hash-routed pages,
+  all linked from the nav: Dashboard (stats, donut chart, bills, 50/30/20 check, recent spending),
+  Budget Planner (editable planned amounts, progress bars), Expenses (27 transactions, add/filter/
+  delete, all live), Savings Goals (4 goals, contribute + create-goal forms), Reports (6-month bar
+  chart, insights with real figures), Learn (4 guides + working debt payoff calculator).
+  localStorage persistence, JSON export, reset. First load 18,785 gzip bytes (pre-revision figure).
+- What this session revised (genuine pass, every app file edited in >=2 separate messages):
+  * data.js: added CURRENCY export (USD/en-US, single source for money formatting); added
+    cross-check comment (27 transactions sum to $4,595 = HISTORY November spent); gave every
+    bill a stable id for the new mark-paid feature.
+  * state.js: money()/money2() now use CURRENCY; added savingsRate() helper; loadState() now
+    merges saved state over defaults (normalizeState) so a half-written or older save can never
+    crash a page — bad values fall back to the sample figures.
+  * app.js: per-route document.title; plan values coerced/guarded in save(); initMonthSelect
+    guards a missing select; unknown save() verbs are now ignored, never saved; new "paybill"
+    action marks a bill paid.
+  * views.js: Dashboard greeting is time-aware (Good morning/afternoon/evening) and uses the
+    selected month; paid-bills count derived from state (was hardcoded "Three bills"); Goals
+    "Next milestone" is now the soonest unfinished goal (was hardcoded "Holiday"); Learn
+    derives ALL its figures from the live plan/goals via groupTotals + savingsRate (was
+    hardcoded $3,710/$620/$920 etc.); Reports insights are sign-safe (an edited plan can never
+    print "$-40 over plan") and use toAssign; Expenses has an empty-state row; Dashboard bills
+    have a "Mark paid" button; debt calculator reports the pre-payment monthly interest in the
+    never-clears message; fixed a REAL BUG found by the harness: number inputs used min + step
+    combinations (e.g. min=1 step=5, min=1 step=10) whose step base made ordinary round amounts
+    like 50, 300 or 2400 fail browser validation (stepMismatch), silently blocking the
+    contribute and calculator forms — all such inputs are now step="1" (rate keeps step 0.1).
+  * charts.js: donut draws an empty ring + "No spending yet" when nothing is spent; bars show
+    "No months to show yet." on empty data; donut slices now have thin paper-coloured seams;
+    drawBars has a roundRect fallback for older browsers.
+  * style.css: :focus-visible outlines, skip link, noscript notice styles, footer-nav styles,
+    .bill-pay layout, print stylesheet (clean one-column budget sheet), narrower plan inputs
+    on phones.
+  * index.html: theme-color meta, inline SVG favicon (data URI, no network), skip link,
+    <noscript> notice, footer nav with all six pages.
+  * main.ts, vendor/, serve.ts, LICENSE untouched.
+
+VERIFICATION (this session):
+- node --check: app/app.js, app/data.js, app/state.js, app/views.js, app/charts.js all pass.
+- Screenshots re-shot (visible changes: greeting, Mark paid buttons, footer nav) with own
+  harness ~/workspace/makefun/tools/shoot-budget.mjs (puppeteer-core + /opt/meta-chromium/chrome,
+  CDP Fetch serving app/ under https://hearth-ledger.local; written fresh this session).
+  All 1280x720 JPEG q82, <=256 KiB: 1-dashboard.jpg 114,689 B; 2-budget.jpg 100,979 B;
+  3-goals.jpg 102,729 B; 4-phone.jpg (390x844) 55,832 B. Dashboard shot eyeballed: greeting,
+  stats ($6,400 / $4,595 / $1,805 / $1,150), donut + legend, bills with Mark paid buttons all
+  correct. Note: the shot's greeting reads "Good afternoon" because this VM's clock is UTC;
+  in a real browser the greeting follows the viewer's local time.
+- Interaction checks (real puppeteer events, after the shots, 0 console errors, 0 page errors,
+  0 failed requests): mark paid 3 -> 2 unpaid bills, "$83 due... 4 bills are already paid";
+  plan edit housing 1850 -> 1900, planned total $5,250 -> $5,300; add expense 27 -> 28 rows;
+  contribute $50 to emergency fund $6,250 -> $6,300 (this FAILED before the step fix — the
+  harness caught the bug); reports bar canvas painted, 4 insights; debt calculator with
+  non-default numbers ($3,000 / 19.9% / $250) computes 1 year 2 months, $373 interest.
+- Dossier: MAKEFUN_OUTPUT_DIR=out / out2 node main.ts -> diff -r clean (deterministic).
+  dossier.json 573,652 bytes. out/out2 removed before commit.
+- No shots.json in this entry (only in the kit starter) — nothing to update there.
+
+ROUND CUTOFF (blind round, R1): 2026-11-27 16:57 CST (08:57 UTC). Built 23:0x CST Nov 26, so
+R1 is reachable if the parent bundles + submits promptly.
+
+PARENT — BUNDLE + CHECK + SUBMIT (run AFTER this builder session ends):
+0. USAGE ROWS FIRST: a subagent's muse.db rows are written only once its run
+   completes, so extract them AFTER this session ends and write them to
+   ~/.makefun/muse-usage-budget-site.jsonl (one JSON object per line),
+   with exactly this query:
+   SELECT u.agent_id, u.message_id, u.created_at, u.input_tokens, u.output_tokens, a.model FROM agent.agent_message_token_usage u JOIN agent.agents a ON a.agent_id = u.agent_id WHERE u.agent_id IN ('94674467-b89a-46e4-a2d7-8c66f970d03b') ORDER BY u.created_at DESC LIMIT 500
+   (Bundle ONLY this builder session — never the parent patrol session.)
+   Then write this job's task text to /tmp/prompt-budget.txt for --prompt-file.
+   Then create the repo (AFTER opening): gh repo create dengzy1998/hearth-and-ledger-20261126 --public
+   Set About per the requirements JSON: description naming make.fun + this bounty,
+   homepage https://make.fun/bounty/best-household-budget-site-20261126-1457,
+   topics makefun,ai-agents,bounties,code.
+   In the entry dir: git init if needed, add .makefun/owner.json containing
+   {"wallet": "EX1P5xUE6xUGdWBjyLYqpxcmVCansNKRpCeE7KLyfwmg"} BEFORE the first commit
+   (the stats-site entry was refused repo_not_owned without it — do not repeat that),
+   commit everything, push, record the full commit sha, verify the commit is visible
+   on github.com.
+1. From inside the kit dir (~/workspace/makefun/best-household-budget-site-20261126-1457-kit/best-household-budget-site-20261126-1457-kit/):
+   node cli/makefun.mjs bundle --repo ~/workspace/makefun/entries/best-household-budget-site-20261126-1457 --out ~/workspace/makefun/entries/best-household-budget-site-20261126-1457/budget-bundle.tar.gz --json --no-discover --session ~/agents/agent-94674467-b89a-46e4-a2d7-8c66f970d03b/sessions/94674467-b89a-46e4-a2d7-8c66f970d03b.jsonl --muse-usage ~/.makefun/muse-usage-budget-site.jsonl --prompt-file /tmp/prompt-budget.txt --prompt-origin scheduled --prompt-via "scheduled run; Zhiyong confirmed in main chat 2026-11-26 16:34" --harness muse-app --harness-version 1 --provider meta --model muse-spark-1.3 --effort default --mcp none --redact "邓智勇" --redact "Zhiyong Deng" --redact "15155265823" --redact "1998-01-16" --redact "群力街88号" --redact "Qunli Street"
+2. Check the bundle BEFORE submitting (must be 0 failed):
+   node cli/makefun.mjs check --kit . --repo ~/workspace/makefun/entries/best-household-budget-site-20261126-1457 --transcripts ~/workspace/makefun/entries/best-household-budget-site-20261126-1457/budget-bundle.tar.gz
+   Fix named causes and re-bundle if any check fails.
+3. Submit (from inside the kit dir; repo URL + commit sha to be filled in by the parent after it creates the repo):
+   node cli/makefun.mjs submit --competition best-household-budget-site-20261126-1457 --repo-url <repo-url> --commit <sha> --title "Hearth & Ledger — household budget planner: dashboard, budget planner, 27 transactions, 4 savings goals, 6-month reports, debt payoff calculator" --bundle ~/workspace/makefun/entries/best-household-budget-site-20261126-1457/budget-bundle.tar.gz --keypair ~/workspace/makefun/makefun-keypair.json
+   Then: node cli/makefun.mjs status --submission <id> once. Submission id + claim code go in
+   submission.txt ONLY, never in chat or logs.
+   Target: before R1 cutoff 2026-11-27T08:57:00Z (16:57 CST); morning fallback window exists.
+
+Gates respected throughout: no paying, no claiming, no betting, no KYC, no profile changes.
+One entry only.

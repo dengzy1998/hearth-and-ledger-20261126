@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearth &amp; Ledger — Household Budget Planner</title>
+<meta name="description" content="Hearth & Ledger is a household budget planner: plan every dollar, track every expense, and watch savings goals grow — all in one place, free, with no account.">
+<meta name="theme-color" content="#2f6b4f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6b4f'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%23f0c979'%3E%E2%8C%82%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#view">Skip to main content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#/" aria-label="Hearth and Ledger home">
+      <span class="brand-mark" aria-hidden="true">⌂</span>
+      <span class="brand-name">Hearth <span>&amp;</span> Ledger</span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#/" data-nav="dashboard">Dashboard</a>
+      <a href="#/budget" data-nav="budget">Budget Planner</a>
+      <a href="#/expenses" data-nav="expenses">Expenses</a>
+      <a href="#/goals" data-nav="goals">Savings Goals</a>
+      <a href="#/reports" data-nav="reports">Reports</a>
+      <a href="#/learn" data-nav="learn">Learn</a>
+    </nav>
+    <div class="header-month">
+      <label for="monthSelect">Month</label>
+      <select id="monthSelect" aria-label="Choose month"></select>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="view" aria-live="polite"></main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p><strong>Hearth &amp; Ledger</strong> — a household budget planner that runs entirely in your browser.
+    Your figures never leave this device: they are saved in your browser's local storage, and you can
+    export or reset them any time from the Dashboard.</p>
+    <p class="footer-note">Sample household shown: the Rivera family of four, take-home pay $6,400 a month.
+    Edit any figure — the planner is yours to play with. Built as an original site for the make.fun
+    “best household budget site” bounty.</p>
+  </div>
+  <nav class="wrap footer-nav" aria-label="Site pages">
+    <a href="#/">Dashboard</a><a href="#/budget">Budget Planner</a><a href="#/expenses">Expenses</a><a href="#/goals">Savings Goals</a><a href="#/reports">Reports</a><a href="#/learn">Learn</a>
+  </nav>
+</footer>
+<noscript><p class="wrap noscript-note">Hearth &amp; Ledger needs JavaScript to show your budget — the planner, charts and calculators all run in your browser. Please enable JavaScript and reload.</p></noscript>
+</body>
+</html>
