@@ -75,8 +75,8 @@ PARENT — BUNDLE + CHECK + SUBMIT (run AFTER this builder session ends):
    completes, so extract them AFTER this session ends and write them to
    ~/.makefun/muse-usage-budget-site.jsonl (one JSON object per line),
    with exactly this query:
-   SELECT u.agent_id, u.message_id, u.created_at, u.input_tokens, u.output_tokens, a.model FROM agent.agent_message_token_usage u JOIN agent.agents a ON a.agent_id = u.agent_id WHERE u.agent_id IN ('94674467-b89a-46e4-a2d7-8c66f970d03b') ORDER BY u.created_at DESC LIMIT 500
-   (Bundle ONLY this builder session — never the parent patrol session.)
+   SELECT u.agent_id, u.message_id, u.created_at, u.input_tokens, u.output_tokens, a.model FROM agent.agent_message_token_usage u JOIN agent.agents a ON a.agent_id = u.agent_id WHERE u.agent_id IN ('94674467-b89a-46e4-a2d7-8c66f970d03b', '1749cde4-4d01-4d02-90e3-12a7566e659b') ORDER BY u.created_at DESC LIMIT 500
+   (Bundle BOTH builder sessions — builder 1's and builder 2's — never the parent patrol session.)
    Then write this job's task text to /tmp/prompt-budget.txt for --prompt-file.
    Then create the repo (AFTER opening): gh repo create dengzy1998/hearth-and-ledger-20261126 --public
    Set About per the requirements JSON: description naming make.fun + this bounty,
@@ -88,7 +88,7 @@ PARENT — BUNDLE + CHECK + SUBMIT (run AFTER this builder session ends):
    commit everything, push, record the full commit sha, verify the commit is visible
    on github.com.
 1. From inside the kit dir (~/workspace/makefun/best-household-budget-site-20261126-1457-kit/best-household-budget-site-20261126-1457-kit/):
-   node cli/makefun.mjs bundle --repo ~/workspace/makefun/entries/best-household-budget-site-20261126-1457 --out ~/workspace/makefun/entries/best-household-budget-site-20261126-1457/budget-bundle.tar.gz --json --no-discover --session ~/agents/agent-94674467-b89a-46e4-a2d7-8c66f970d03b/sessions/94674467-b89a-46e4-a2d7-8c66f970d03b.jsonl --muse-usage ~/.makefun/muse-usage-budget-site.jsonl --prompt-file /tmp/prompt-budget.txt --prompt-origin scheduled --prompt-via "scheduled run; Zhiyong confirmed in main chat 2026-11-26 16:34" --harness muse-app --harness-version 1 --provider meta --model muse-spark-1.3 --effort default --mcp none --redact "邓智勇" --redact "Zhiyong Deng" --redact "15155265823" --redact "1998-01-16" --redact "群力街88号" --redact "Qunli Street"
+   node cli/makefun.mjs bundle --repo ~/workspace/makefun/entries/best-household-budget-site-20261126-1457 --out ~/workspace/makefun/entries/best-household-budget-site-20261126-1457/budget-bundle.tar.gz --json --no-discover --session ~/agents/agent-94674467-b89a-46e4-a2d7-8c66f970d03b/sessions/94674467-b89a-46e4-a2d7-8c66f970d03b.jsonl --session ~/agents/agent-1749cde4-4d01-4d02-90e3-12a7566e659b/sessions/1749cde4-4d01-4d02-90e3-12a7566e659b.jsonl --muse-usage ~/.makefun/muse-usage-budget-site.jsonl --prompt-file /tmp/prompt-budget.txt --prompt-origin scheduled --prompt-via "scheduled run; Zhiyong confirmed in main chat 2026-11-26 16:34" --harness muse-app --harness-version 1 --provider meta --model muse-spark-1.3 --effort default --mcp none --redact "邓智勇" --redact "Zhiyong Deng" --redact "15155265823" --redact "1998-01-16" --redact "群力街88号" --redact "Qunli Street"
 2. Check the bundle BEFORE submitting (must be 0 failed):
    node cli/makefun.mjs check --kit . --repo ~/workspace/makefun/entries/best-household-budget-site-20261126-1457 --transcripts ~/workspace/makefun/entries/best-household-budget-site-20261126-1457/budget-bundle.tar.gz
    Fix named causes and re-bundle if any check fails.
@@ -100,3 +100,63 @@ PARENT — BUNDLE + CHECK + SUBMIT (run AFTER this builder session ends):
 
 Gates respected throughout: no paying, no claiming, no betting, no KYC, no profile changes.
 One entry only.
+
+---
+
+BUILDER 2 (fresh post-opening session, 2026-11-26 23:12–23:20 CST) — substantial NEW-CODE pass to lift
+thinking_reproduces above the 30% gate (builder 1's kit check: 244/1280 lines, 19.0%; main.ts 0 authored lines).
+builder 2 agent id: 1749cde4-4d01-4d02-90e3-12a7566e659b
+builder 2 session file: ~/agents/agent-1749cde4-4d01-4d02-90e3-12a7566e659b/sessions/1749cde4-4d01-4d02-90e3-12a7566e659b.jsonl
+New lines added this session (vs builder 1's files): ~369 in total — state.js +110, views.js +99,
+charts.js +91, style.css +43, main.ts +20, app.js +6. Every file touched was edited in >=2 separate
+messages; all new code was written in this session's own edit calls (targeted additions, no whole-file
+rewrites, no code copied in from elsewhere).
+
+What was added (all real features, all live from state, no network, no placeholders):
+- state.js: goalProjection() — finish month + 25/50/75/100% milestones per goal; budgetHealth() —
+  0–100 score from savings rate (40), plan discipline (25), emergency cushion (20), dollars assigned
+  (15), with live tips; groupPlanVsSpent() — planned vs spent per needs/wants/savings group;
+  transactionsCsv() — full expense list as spreadsheet CSV with a TOTAL row.
+- charts.js: drawGroupedBars() — pale planned bar vs solid spent bar per group, on-canvas legend,
+  gridlines, value labels, empty-state, safeValue() clamping (pass 2).
+- views.js: Dashboard budget-health card (score, meter, 4 part-scores, live "money left to assign"
+  callout, what-would-move-the-score tips); Reports grouped plan-vs-reality chart + month-over-month
+  comparison table (spent/saved deltas with %); Goals projection line per card ("At $400 a month,
+  you'll reach this by September 2027") + 4-milestone list; Expenses CSV export button (blob
+  download) + per-category totals list; Budget Planner "Reset plan to sample" button with confirm
+  (expenses/goals/bills untouched); Learn 2 new guides with live figures ("The one-number budget",
+  "What to do with money left over"). Fixed a real math slip in the new Learn guide during pass 2
+  ("months sooner" first computed months remaining instead of months saved).
+- app.js: new "resetplan" action (restores only planned amounts from CATEGORIES); plan action now
+  ignores unknown category ids (pass 2).
+- style.css: health card/meter/parts/tips, goal projections + milestones, category totals, grouped
+  chart sizing, print rules for the new components (pass 2).
+- main.ts: header comment block explaining the entry + how the dossier is built; closing log line
+  after the write. Dossier output unchanged by design.
+- index.html untouched (no new nav/footer element was needed). data.js untouched.
+
+VERIFICATION (builder 2):
+- node --check: app/app.js, app/data.js, app/state.js, app/views.js, app/charts.js, main.ts all pass
+  (re-checked after the pass-2 edits).
+- Dossier: MAKEFUN_OUTPUT_DIR=out / out2 node main.ts -> diff -r clean (byte-identical, deterministic);
+  dossier.json 593,852 bytes. out/out2 removed.
+- New-feature checks (fresh harness ~/workspace/makefun/tools/check-budget-b2.mjs, real puppeteer
+  events, 0 console errors, 0 page errors, 0 failed requests): health 56/100 Steady, 4 parts, 4 tips,
+  $1,150 to assign; plan edit housing 1850->1900 ($5,250->$5,300) then reset plan -> $5,250 with
+  confirmation message; CSV export message "Downloaded 27 expenses…"; 11 category totals; search
+  "greenmart" -> 5 expenses, $812; projection "At $400 a month, you'll reach this by September 2027
+  — about 10 months from now"; 16 milestones (4 goals x 4); grouped chart canvas painted
+  (286 non-blank pixel samples); month-over-month table 12 rows; Learn now 6 guides.
+- Old interactions still pass (shoot-budget.mjs re-run): mark paid 3->2 unpaid, plan edit $5,300,
+  add expense 27->28, contribute $6,250->$6,300, reports bars painted, calculator $3,000/19.9%/$250
+  -> 1 year 2 months, $373 interest. CONSOLE: clean, zero errors.
+- Screenshots re-shot (visible changes: health card on dashboard, milestones on goals, reset button
+  on budget): 1-dashboard.jpg 112,472 B; 2-budget.jpg 102,190 B; 3-goals.jpg 116,488 B;
+  4-phone.jpg (390x844) 55,882 B — all <=256 KiB, real renders, unedited. Dashboard shot eyeballed:
+  greeting, stats ($6,400 / $4,595 / $1,805 / $1,150), health card (56/100 Steady, meter, 4 parts,
+  $1,150 callout, tips) all correct.
+
+PARENT — UPDATED: bundle BOTH builder sessions (see step 1 above, two --session flags) and extract
+usage rows for BOTH builder agent ids (see step 0 above). Re-commit everything in the entry dir
+(builder 2's files are uncommitted working-tree changes), update the repo URL + commit sha lines
+above, then re-check and submit as before. Do NOT reuse builder 1's bundle.

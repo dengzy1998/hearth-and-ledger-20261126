@@ -6,8 +6,9 @@ import { CATEGORIES, HOUSEHOLD, HISTORY, MONTHS } from "./data.js";
 import {
   spentByCategory, totalSpent, totalPlanned, groupTotals,
   money, money2, pct, daysLeftInMonth, asOfDate, savingsRate,
+  budgetHealth, goalProjection, groupPlanVsSpent, transactionsCsv,
 } from "./state.js";
-import { drawDonut, drawBars } from "./charts.js";
+import { drawDonut, drawBars, drawGroupedBars } from "./charts.js";
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -67,6 +68,7 @@ export function viewDashboard(state, save) {
     .map((c) => ({ label: c.name, value: spent[c.id], color: c.color }))
     .sort((a, b) => b.value - a.value);
   const over = CATEGORIES.filter((c) => (spent[c.id] || 0) > (state.planned[c.id] || 0));
+  const health = budgetHealth(state, income);
 
   return `
   <section class="page-head">
@@ -88,6 +90,23 @@ export function viewDashboard(state, save) {
     <div class="stat"><span class="stat-label">Spent so far</span><span class="stat-value">${money(total)}</span><span class="stat-sub">${pct(total, planned)}% of the ${money(planned)} plan</span></div>
     <div class="stat"><span class="stat-label">Left to spend</span><span class="stat-value">${money(left)}</span><span class="stat-sub">${money(Math.round(left / Math.max(days, 1)))} a day for ${days} days</span></div>
     <div class="stat highlight"><span class="stat-label">Still to assign</span><span class="stat-value">${money(toAssign)}</span><span class="stat-sub">Give it a job — <a href="#/goals">send it to a goal</a></span></div>
+  </section>
+
+  <section class="card health-card" aria-label="Budget health">
+    <div class="card-head"><h2>Budget health — ${esc(health.label)}</h2><span class="health-score">${health.score}<span class="muted"> / 100</span></span></div>
+    <div class="health-meter" role="img" aria-label="Budget health score ${health.score} out of 100"><span style="width:${health.score}%"></span></div>
+    <ul class="health-parts">
+      <li><span>Savings rate (${savingsRate(state, income)}% of pay)</span><strong>${health.ratePoints} / 40</strong></li>
+      <li><span>Inside every category plan</span><strong>${health.disciplinePoints} / 25</strong></li>
+      <li><span>Emergency cushion</span><strong>${health.cushionPoints} / 20</strong></li>
+      <li><span>Every dollar assigned</span><strong>${health.assignPoints} / 15</strong></li>
+    </ul>
+    <p class="health-assign"><strong>${money(health.toAssign)} of this month's pay still has no job.</strong>
+    ${health.toAssign > 0 ? `Left alone it gets spent — <a href="#/goals">send it to the emergency fund</a> and the cushion reaches its target months sooner.` : "Nothing is unassigned: every dollar of pay is already working."}</p>
+    <h3 class="subhead">What would move the score</h3>
+    <ul class="health-tips">
+      ${health.tips.map((t) => `<li>${esc(t)}</li>`).join("")}
+    </ul>
   </section>
 
   <div class="two-col">
@@ -209,7 +228,10 @@ export function viewBudget(state) {
     <div class="stat highlight"><span class="stat-label">Still to assign</span><span class="stat-value">${money(toAssign)}</span><span class="stat-sub">Unassigned pay — give it a job</span></div>
   </section>
   <section class="card">
-    <div class="card-head"><h2>November plan by category</h2><span class="muted">Amounts in US dollars</span></div>
+    <div class="card-head"><h2>November plan by category</h2><span class="muted">Amounts in US dollars</span>
+      <button class="btn small" id="resetPlanBtn" type="button">Reset plan to sample</button>
+    </div>
+    <p class="muted" id="planMsg" role="status"></p>
     <div class="table-scroll">
     <table class="plan-table">
       <thead><tr><th>Category</th><th>Planned</th><th>Spent</th><th>Remaining</th><th>Progress</th></tr></thead>
@@ -239,6 +261,13 @@ export function mountBudget(state, save) {
       input.value = value;
       save("plan", { id: input.dataset.plan, value });
     });
+  });
+  const resetPlanBtn = document.getElementById("resetPlanBtn");
+  if (resetPlanBtn) resetPlanBtn.addEventListener("click", () => {
+    if (window.confirm("Reset only the planned amounts back to the Rivera sample plan? Your expenses, goals and bills stay as they are.")) {
+      save("resetplan");
+      document.getElementById("planMsg").textContent = "Plan reset — the sample amounts are back. Expenses and goals were not touched.";
+    }
   });
 }
 
@@ -279,6 +308,7 @@ export function viewExpenses(state) {
         <select id="filterCat"><option value="">All categories</option>${options}</select>
         <input type="search" id="filterText" placeholder="Search payee…" aria-label="Search expenses">
       </label>
+      <button class="btn small" id="csvBtn" type="button">Download as CSV</button>
     </div>
     <div class="table-scroll">
     <table class="tx-table">
@@ -287,6 +317,14 @@ export function viewExpenses(state) {
     </table>
     </div>
     <p class="card-note" id="txCount">${sorted.length} expenses shown · ${money(totalSpent(state))} in total</p>
+    <p class="muted" id="csvMsg" role="status"></p>
+    <h3 class="subhead">This month by category</h3>
+    <ul class="cat-totals">
+      ${[...CATEGORIES].map((c) => ({ ...c, used: spent[c.id] || 0 }))
+        .filter((c) => c.used > 0)
+        .sort((a, b) => b.used - a.used)
+        .map((c) => `<li><span class="swatch" style="background:${c.color}"></span><span>${esc(c.name)}</span><strong>${money(c.used)}</strong><span class="muted">${pct(c.used, totalSpent(state))}% of spending · ${money(state.planned[c.id] || 0)} planned</span></li>`).join("")}
+    </ul>
   </section>`;
 }
 
@@ -324,6 +362,16 @@ export function mountExpenses(state, save) {
   };
   document.getElementById("filterCat").addEventListener("change", applyFilter);
   document.getElementById("filterText").addEventListener("input", applyFilter);
+  const csvBtn = document.getElementById("csvBtn");
+  if (csvBtn) csvBtn.addEventListener("click", () => {
+    const blob = new Blob([transactionsCsv(state)], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "hearth-and-ledger-expenses.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    document.getElementById("csvMsg").textContent = `Downloaded ${state.transactions.length} expenses as hearth-and-ledger-expenses.csv — it opens in any spreadsheet.`;
+  });
   document.querySelectorAll("[data-delete]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (window.confirm("Delete this expense?")) save("delete", { id: btn.dataset.delete });
@@ -339,13 +387,15 @@ export function viewGoals(state) {
   const next = nextGoal(state);
   const cards = state.goals.map((g) => {
     const p = pct(g.saved, g.target);
-    const monthsLeft = g.saved >= g.target ? 0 : Math.ceil((g.target - g.saved) / Math.max(g.monthly, 1));
+    const proj = goalProjection(g);
+    const milestoneItems = proj.milestones.map((m) => `<li class="${m.reached ? "reached" : ""}"><span>${m.pct}% · ${money(m.amount)}</span><span class="muted">${m.reached ? "reached ✓" : "about " + esc(m.when)}</span></li>`).join("");
     return `<article class="goal-card">
       <h3>${esc(g.name)}</h3>
       <p class="muted">${esc(g.note)}</p>
       <p class="goal-figures"><strong>${money(g.saved)}</strong> of ${money(g.target)} <span class="muted">· ${p}%</span></p>
       <div class="bar big" role="img" aria-label="${p}% saved"><span style="width:${p}%; background:${g.color}"></span></div>
-      <p class="muted">${g.saved >= g.target ? "Goal reached — well done!" : `About ${monthsLeft} month${monthsLeft === 1 ? "" : "s"} left at ${money(g.monthly)} a month.`}</p>
+      <p class="goal-projection">${proj.done ? "Goal reached — well done!" : proj.monthsLeft === null ? esc(proj.finishLabel) + "." : `At ${money(g.monthly)} a month, you'll reach this by <strong>${esc(proj.finishLabel)}</strong> — about ${proj.monthsLeft} month${proj.monthsLeft === 1 ? "" : "s"} from now.`}</p>
+      ${proj.milestones.length ? `<ul class="milestone-list" aria-label="Milestones for ${esc(g.name)}">${milestoneItems}</ul>` : ""}
       <form class="contribute" data-goal="${g.id}">
         <label class="visually-hidden" for="c-${g.id}">Add to ${esc(g.name)}</label>
         <span class="money-input">$<input id="c-${g.id}" type="number" min="1" step="1" placeholder="50" required></span>
@@ -449,6 +499,31 @@ export function viewReports(state) {
     <p class="card-note">August spiked to ${money(5980)}: back-to-school costs and the car service landed together.
     November is still in progress at ${money(total)} with ${daysLeftInMonth(state)} days left. Figures include the ${money(800)} monthly savings transfer.</p>
   </section>
+  <section class="card">
+    <h2>Plan vs reality, by slice of the budget</h2>
+    <canvas id="groupBars" height="240" role="img" aria-label="Grouped bar chart of planned versus spent amounts for needs, wants and savings"></canvas>
+    <p class="card-note">Pale bars are the plan, green bars are what actually left the account.
+    ${(() => { const g = groupPlanVsSpent(state, income); const worst = [...g].sort((a, b) => (b.spent - b.planned) - (a.spent - a.planned))[0]; return worst.spent > worst.planned ? `${worst.label} ran ${money(worst.spent - worst.planned)} over plan — the only slice that did.` : "No slice ran over plan this month: every green bar sits inside its pale one."; })()}</p>
+  </section>
+  <section class="card">
+    <h2>Month over month — is spending drifting?</h2>
+    <table class="tx-table">
+      <thead><tr><th>Month</th><th class="num">Spent</th><th class="num">Change vs last month</th><th class="num">Saved</th><th class="num">Change vs last month</th></tr></thead>
+      <tbody>
+        ${HISTORY.map((h, i) => {
+          const prev = HISTORY[i - 1];
+          const spentDelta = prev ? h.spent - prev.spent : null;
+          const savedDelta = prev ? h.saved - prev.saved : null;
+          const fmtDelta = (d) => d === null ? '<span class="muted">— first month</span>' : `<span class="${d > 0 ? "negative" : "positive"}">${d > 0 ? "+" : "−"}${money(Math.abs(d))} (${d > 0 ? "+" : ""}${prev ? Math.round((d / prev.spent) * 100) : 0}%)</span>`;
+          const fmtSaved = (d) => d === null ? '<span class="muted">—</span>' : `<span class="${d < 0 ? "negative" : "positive"}">${d > 0 ? "+" : d < 0 ? "−" : ""}${money(Math.abs(d))}</span>`;
+          return `<tr><td>${esc(h.month)}</td><td class="num">${money(h.spent)}</td><td class="num">${fmtDelta(spentDelta)}</td><td class="num">${money(h.saved)}</td><td class="num">${fmtSaved(savedDelta)}</td></tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+    <p class="card-note">A rise in spending is only a problem if saving fell with it. August's ${money(5980 - 5610)} jump
+    came with saving cut to ${money(650)} — that is the month to learn from, not the one to repeat.
+    November's spending is down ${money(5470 - 4595)} on October while saving held at ${money(800)}.</p>
+  </section>
   <div class="two-col">
     <section class="card">
       <h2>Biggest categories this month</h2>
@@ -484,7 +559,7 @@ export function viewReports(state) {
   </section>`;
 }
 
-export function mountReports() {
+export function mountReports(state) {
   const canvas = document.getElementById("bars");
   if (canvas) {
     drawBars(canvas, HISTORY.map((h, i) => ({
@@ -492,6 +567,10 @@ export function mountReports() {
       value: h.spent,
       color: i === HISTORY.length - 1 ? "#d08a2d" : "#2f6b4f",
     })));
+  }
+  const grouped = document.getElementById("groupBars");
+  if (grouped) {
+    drawGroupedBars(grouped, groupPlanVsSpent(state, HOUSEHOLD.takeHomeMonthly), { height: 240 });
   }
 }
 
@@ -552,6 +631,26 @@ export function viewLearn(state) {
       beats a cheaper one you abandon. Either way, pay more than the minimum: the calculator below shows why.</p>
       <p>The Riveras cleared a ${money(2400)} card in 2025 by paying ${money(300)} a month instead of the ${money(60)} minimum:
       9 months instead of 77, and about ${money(1940)} less interest.</p>
+    </article>
+    <article class="card">
+      <h2>The one-number budget</h2>
+      <p>Tracking eleven categories is a lot. If the detail ever feels heavy, watch one number instead:
+      the money left after the fixed bills. This household takes home ${money(income)}; their needs plan is
+      ${money(needs)}, so the flexible number is ${money(income - needs)} a month. As long as wants plus savings
+      stay inside that, the month works — the categories are just the detail underneath.</p>
+      <p>Right now ${money(groupTotals(state, income).toAssign)} of pay is still unassigned. A one-number budgeter
+      would move that whole amount to savings on payday and then simply not think about it again — the plan is
+      already decided, so the willpower is not needed later in the month.</p>
+      <p><a href="#/budget">See what is still unassigned on the Budget Planner →</a></p>
+    </article>
+    <article class="card">
+      <h2>What to do with money left over</h2>
+      <p>An unassigned dollar at month-end is not a bonus — it is a decision postponed. This month the household
+      has ${money(groupTotals(state, income).toAssign)} still to assign, and their savings rate is ${savingsRate(state, income)}%.
+      The order that serves most families: first finish the emergency fund, then extra debt payments, then the
+      next goal in line.</p>
+      <p>${(() => { const n = nextGoal(state); if (!n) return "Every goal is fully funded, so leftover money can go to the next thing the household dreams up."; const left = groupTotals(state, income).toAssign; const stillOwed = n.target - n.saved; const monthsNow = Math.ceil(stillOwed / Math.max(n.monthly, 1)); const monthsAfterLump = Math.ceil(Math.max(0, stillOwed - left) / Math.max(n.monthly, 1)); const sooner = Math.max(0, monthsNow - monthsAfterLump); return `The next milestone is <strong>${esc(shortGoalName(n.name))}</strong>: ${money(stillOwed)} to go at ${money(n.monthly)} a month. Sending the whole ${money(left)} there today would finish it ${sooner} month${sooner === 1 ? "" : "s"} sooner — the same dollars, just moved earlier.`; })()}</p>
+      <p><a href="#/goals">Open Savings Goals and move it →</a></p>
     </article>
   </div>
   <section class="card">

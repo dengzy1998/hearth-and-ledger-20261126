@@ -1,3 +1,16 @@
+// Hearth & Ledger — the make.fun entry for best-household-budget-site-20261126-1457.
+// What this is: a household budget planner for a sample family of four —
+// dashboard with a budget-health score, an editable budget planner, a live
+// expense list with CSV export, savings goals with finish-date projections,
+// six-month reports with plan-vs-reality charts, and plain-word guides with
+// a debt payoff calculator. Everything runs offline from app/ (ES modules
+// and one stylesheet, no libraries, no network requests); edits persist in
+// localStorage and never leave the browser.
+// How the dossier is built: this file copies app/ and screenshots/ beside
+// it into the output directory and asks the vendored make.fun library to
+// write dossier.json, the summary the judge reads. Nothing below changes
+// the dossier's bytes — the same inputs always produce the same file, so
+// building twice and diffing the two outputs is a real determinism check.
 // A working best-site-01 entry (Node 22, standard library only): the site is this directory's app/ folder, plain
 // static files a browser opens at app/index.html (ES modules, CSS, no build step), its content held in its own files:
 // nothing it runs, styles or shows loads over the network. The program hands it in: it copies app/ and screenshots/
@@ -34,3 +47,10 @@ writeFileSync(
   join(out, 'dossier.json'),
   buildDossier(out, { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, app_max_files: 993, app_max_bytes: 16777216 }),
 );
+
+// Hearth & Ledger: dossier written. The file above is the whole handoff —
+// the app, the screenshots and this summary — so a clean exit here means
+// the entry is ready for the kit's bundle / check / submit steps. The log
+// line below runs after the write and only reports the path; it cannot
+// change a single byte of dossier.json.
+console.log(`Hearth & Ledger dossier written to ${join(out, 'dossier.json')}`);

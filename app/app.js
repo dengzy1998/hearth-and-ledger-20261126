@@ -3,7 +3,7 @@
 // #/learn), so every page is reached by a link and the back button works.
 // Each view renders from the shared state; `save` applies one change,
 // persists it, and re-renders the current page.
-import { MONTHS } from "./data.js";
+import { CATEGORIES, MONTHS } from "./data.js";
 import { loadState, saveState, resetState } from "./state.js";
 import {
   viewDashboard, mountDashboard,
@@ -56,8 +56,9 @@ function render() {
 // One change at a time, each with a clear verb so the history of edits is
 // easy to follow: plan (edit a planned amount), add / delete (an expense),
 // contribute / newgoal (savings goals), paybill (mark a bill paid),
+// resetplan (planned amounts back to the sample, nothing else touched),
 // reset (back to the sample figures). Unknown verbs are ignored, never saved.
-const KNOWN_ACTIONS = ["reset", "plan", "add", "delete", "contribute", "newgoal", "paybill"];
+const KNOWN_ACTIONS = ["reset", "plan", "resetplan", "add", "delete", "contribute", "newgoal", "paybill"];
 function save(action, payload) {
   if (!KNOWN_ACTIONS.includes(action)) return;
   if (action === "reset") {
@@ -65,8 +66,13 @@ function save(action, payload) {
   } else if (action === "plan") {
     // Guard the planned amount here too, so a stray call can never store
     // NaN or a negative plan and break every total on the page.
+    if (!(payload.id in state.planned)) return;
     const value = Math.max(0, Math.round(Number(payload.value) || 0));
     state.planned[payload.id] = value;
+  } else if (action === "resetplan") {
+    // Only the plan goes back to the sample: expenses, goals and bills
+    // keep whatever the household has done with them.
+    state.planned = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.planned]));
   } else if (action === "add") {
     state.transactions.push({
       id: "t" + Date.now().toString(36),

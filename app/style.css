@@ -173,3 +173,46 @@ td { padding: 9px 8px 9px 0; border-bottom: 1px solid #f0ede2; vertical-align: t
   .bill-pay { gap: 6px; }
   main { padding-top: 18px; }
 }
+
+/* Budget health card (Dashboard): score, meter, four parts, next steps */
+.health-card .card-head { align-items: baseline; }
+.health-score { font-size: 1.9rem; font-weight: 800; color: var(--green); }
+.health-score .muted { font-size: 1rem; font-weight: 400; }
+.health-meter { height: 14px; background: #e9e6da; border-radius: 99px; overflow: hidden; margin: 6px 0 14px; }
+.health-meter span { display: block; height: 100%; background: linear-gradient(90deg, #7a9e3f, #2f6b4f); border-radius: 99px; }
+.health-parts { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
+.health-parts li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed #e3e0d5; padding-bottom: 5px; }
+.health-assign { background: #f2f0e6; border-radius: var(--radius); padding: 12px 14px; }
+.health-tips { margin: 6px 0 0; padding-left: 20px; }
+.health-tips li { margin-bottom: 6px; }
+
+/* Goal projections: the finish-date line and the milestone list */
+.goal-projection { margin: 10px 0 4px; }
+.milestone-list { list-style: none; margin: 8px 0 14px; padding: 0; }
+.milestone-list li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px dashed #e3e0d5; }
+.milestone-list li.reached { color: var(--green); font-weight: 600; }
+.milestone-list li.reached .muted { color: var(--green); }
+
+/* Expenses: per-category totals under the table */
+.cat-totals { list-style: none; margin: 10px 0 0; padding: 0; }
+.cat-totals li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #efece2; }
+.cat-totals li span:nth-child(2) { flex: 1; }
+.cat-totals .swatch { flex: none; }
+
+/* Grouped plan-vs-spent chart: the canvas carries its own legend */
+#groupBars { width: 100%; height: 240px; }
+
+/* Small screens: health parts stack, category totals wrap */
+@media (max-width: 760px) {
+  .health-parts { grid-template-columns: 1fr; }
+  .health-score { font-size: 1.5rem; }
+  .cat-totals li { flex-wrap: wrap; }
+}
+
+/* Print: the health meter's gradient fill vanishes on paper, so give the
+   track a border and keep the milestone rows from splitting across pages */
+@media print {
+  .health-meter { border: 1px solid #999; }
+  .health-meter span { background: #2f6b4f; }
+  .milestone-list li, .health-parts li { break-inside: avoid; }
+}
